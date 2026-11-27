@@ -45,7 +45,8 @@ class HarmoniPlayerModule : Module() {
 
   // Smooth play and pause: ease the volume in (260 ms) and out (180 ms) instead of cutting.
   private var smooth = true
-  private var targetVolume = 1f
+  // Full, unless the device's volume is fixed (DeviceVolume): Link's volume is the phone's media volume.
+  private val targetVolume: Float get() = DeviceVolume.playerVolume
   private var fade: android.animation.ValueAnimator? = null
 
   private fun fadeTo(p: ExoPlayer, to: Float, ms: Long, then: (() -> Unit)? = null) {
@@ -284,6 +285,8 @@ class HarmoniPlayerModule : Module() {
     attachedTo?.removeListener(playerListener)
     attachedTo = p
     p.addListener(playerListener)
+    // A new player starts at full: right, unless this device's volume is fixed and a remote set ours.
+    if (targetVolume != 1f) p.volume = targetVolume
     startTrack(p)
     emitState(p)
     scheduleTick()
@@ -367,6 +370,7 @@ class HarmoniPlayerModule : Module() {
     Events(
       "onState", "onTick", "onTransition", "onTimeline", "onListen", "onPlayed",
       "onError", "onRemoteLike", "onDownload", "onSignedOut", "onRemoteCommand", "onSystemTransfer", "onUpdate",
+      "onDeviceVolume",
     )
 
     OnCreate {
@@ -395,7 +399,15 @@ class HarmoniPlayerModule : Module() {
         }
       }
       runCatching { publishShortcuts(context) }
+      DeviceVolume.onPlayerVolume = {
+        main.post {
+          fade?.cancel()
+          (attachedTo ?: PlaybackService.instance?.player)?.volume = targetVolume
+        }
+      }
       main.post {
+        // The volume keys, a remote or headphones changed the volume: Link reports it.
+        DeviceVolume.watch { l -> sendEvent("onDeviceVolume", mapOf("volume" to l.volume, "muted" to l.muted)) }
         PlaybackService.instance?.let { withPlayer { } }
         runCatching { Downloads.manager.addListener(downloadListener) }
         scheduleTick()
@@ -404,11 +416,13 @@ class HarmoniPlayerModule : Module() {
 
     OnDestroy {
       Updater.onEvent = null
+      DeviceVolume.onPlayerVolume = null
       PlaybackService.playerListeners -= onNewPlayer
       main.removeCallbacks(tick)
       val p = attachedTo
       val f = controllerFuture
       main.post {
+        DeviceVolume.unwatch()
         p?.removeListener(playerListener)
         runCatching { Downloads.manager.removeListener(downloadListener) }
         f?.let { MediaController.releaseFuture(it) }
@@ -685,13 +699,10 @@ class HarmoniPlayerModule : Module() {
       }
     }.runOnQueue(Queues.MAIN)
 
-    AsyncFunction("setVolume") { volume: Double ->
-      withPlayer {
-        fade?.cancel()
-        targetVolume = volume.toFloat().coerceIn(0f, 1f)
-        it.volume = targetVolume
-      }
-    }.runOnQueue(Queues.MAIN)
+    // This phone's volume as Link reports it and remotes set it: the media volume (DeviceVolume).
+    Function("getDeviceVolume") { DeviceVolume.read().let { mapOf("volume" to it.volume, "muted" to it.muted) } }
+    AsyncFunction("setDeviceVolume") { volume: Double -> DeviceVolume.set(volume) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("setDeviceMuted") { muted: Boolean -> DeviceVolume.setMuted(muted) }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("stop") {
       PlaybackService.instance?.player?.let { p ->

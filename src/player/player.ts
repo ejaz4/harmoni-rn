@@ -27,11 +27,15 @@ export interface PlayerStore {
   positionAt: number; // Date.now() when positionMs was read
   durationMs: number | null;
   error: string | null;
+  /** This phone's media volume, 0..1 (the one its volume keys change), as Link reports it. */
   volume: number;
   muted: boolean;
 }
 
-const saved = kv.get<{ shuffle: boolean; unshuffled: Entry[] | null; volume: number; repeat: RepeatMode } | null>("player.extra", null);
+// (Older versions saved a volume of the player's own here too: it's ignored, so a phone a
+// remote left quiet is back at full.)
+const saved = kv.get<{ shuffle: boolean; unshuffled: Entry[] | null; repeat: RepeatMode } | null>("player.extra", null);
+const deviceVolume = Native.getDeviceVolume();
 
 export const usePlayer = create<PlayerStore>(() => ({
   queue: [],
@@ -45,8 +49,8 @@ export const usePlayer = create<PlayerStore>(() => ({
   positionAt: Date.now(),
   durationMs: null,
   error: null,
-  volume: saved?.volume ?? 1,
-  muted: false,
+  volume: deviceVolume.volume,
+  muted: deviceVolume.muted,
 }));
 
 const set = usePlayer.setState;
@@ -61,7 +65,7 @@ let pendingPosition = 0;
 
 function persistExtra() {
   const s = get();
-  kv.set("player.extra", { shuffle: s.shuffle, unshuffled: s.unshuffled?.slice(0, 500) ?? null, volume: s.volume, repeat: s.repeat });
+  kv.set("player.extra", { shuffle: s.shuffle, unshuffled: s.unshuffled?.slice(0, 500) ?? null, repeat: s.repeat });
 }
 
 export const isRemote = () => {
@@ -83,7 +87,6 @@ function loadNative(play: boolean, positionMs = 0) {
   settle();
   Native.setQueue(json(s.queue), s.index, positionMs, play);
   Native.setRepeat(s.repeat);
-  Native.setVolume(s.muted ? 0 : s.volume);
 }
 
 function setQueueState(queue: Entry[], index: number, extra: Partial<PlayerStore> = {}) {
@@ -269,20 +272,31 @@ const local = {
     local.setRepeat(r === "off" ? "all" : r === "all" ? "one" : "off");
   },
 
+  // A remote's volume is the phone's media volume, so the volume keys can always turn it back up.
+  // Report what it ended up as, even if unchanged: Android rounds to its steps, and can refuse
+  // (above the safe headphone volume, for one), and the remote should see that.
   setVolume(v: number) {
-    const volume = Math.max(0, Math.min(1, v));
-    set({ volume, muted: false });
-    persistExtra();
-    Native.setVolume(volume);
-    scheduleReport();
+    Native.setDeviceVolume(Math.max(0, Math.min(1, v)))
+      .then(() => syncDeviceVolume(true))
+      .catch(() => {});
   },
 
   setMuted(muted: boolean) {
-    set({ muted });
-    Native.setVolume(muted ? 0 : get().volume);
-    scheduleReport();
+    Native.setDeviceMuted(muted)
+      .then(() => syncDeviceVolume(true))
+      .catch(() => {});
   },
 };
+
+/** Takes the phone's media volume (after a remote set it, or the keys or headphones changed it) and reports it. */
+function syncDeviceVolume(always: boolean, v = Native.getDeviceVolume()) {
+  const s = get();
+  if (!always && s.volume === v.volume && s.muted === v.muted) return;
+  set({ volume: v.volume, muted: v.muted });
+  scheduleReport();
+}
+
+Native.addListener("onDeviceVolume", (v) => syncDeviceVolume(false, v));
 
 /** Songs from the server's Link state or commands are stored as given: keep only real songs. */
 function isSong(x: unknown): x is Entry {
@@ -444,8 +458,7 @@ function adopt(st: LinkState, play: boolean) {
     shuffle: st.shuffle,
     unshuffled: st.unshuffled ? songsOnly(st.unshuffled) : null,
     repeat: st.repeat,
-    volume: typeof st.volume === "number" ? st.volume : 1,
-    muted: !!st.muted,
+    // Not its volume: each device keeps its own, as on the web (this phone's is its media volume).
     positionMs: pos,
     positionAt: Date.now(),
     durationMs: st.durationMs ?? null,

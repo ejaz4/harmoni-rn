@@ -85,7 +85,18 @@ type Events = {
   }) => void;
   onSystemTransfer: (e: { to: string | null }) => void;
   onUpdate: (e: UpdateEvent) => void;
+  /** This phone's media volume changed (keys, a remote, headphones): what Link reports. */
+  onDeviceVolume: (e: DeviceVolume) => void;
 };
+
+/**
+ * This phone's volume as Link sees it: the media volume (the one the volume keys
+ * change), 0..1. While muted, `volume` is where it was before.
+ */
+export interface DeviceVolume {
+  volume: number;
+  muted: boolean;
+}
 
 /** Where downloading or installing an app update has got to (see Updater.kt). */
 export interface UpdateEvent {
@@ -122,7 +133,10 @@ declare class HarmoniPlayerModule extends NativeModule<Events> {
   next(): Promise<void>;
   prev(restartAfterMs: number): Promise<void>;
   setRepeat(mode: RepeatMode): Promise<void>;
-  setVolume(volume: number): Promise<void>;
+  getDeviceVolume(): DeviceVolume;
+  /** Sets the phone's media volume (0..1), unmuting it. */
+  setDeviceVolume(volume: number): Promise<void>;
+  setDeviceMuted(muted: boolean): Promise<void>;
   stop(): Promise<void>;
   retry(): Promise<void>;
   pauseAtEndOfSong(on: boolean): Promise<void>;

@@ -6,7 +6,7 @@ It does everything the web app does (Home, Search, Library, Liked Songs, Recentl
 
 - **Background playback** with a Media3 `MediaSessionService`: notification, lock screen and Bluetooth controls, a heart button in the media controls, headset buttons, audio focus, and pausing when headphones come out.
 - **Downloads** for offline listening (songs, albums, playlists, Spices, or everything you like), stored in Media3's download cache, so playback finds them automatically. They save in the order they're on screen, top to bottom, and whatever list you have open goes first (`Downloads.kt` keeps the line itself: Media3 only orders by when songs were added). Each song shows a ring while it waits and fills. The Downloads page is your library as it is on the phone: Liked Songs, your playlists and Spices, each with just the songs saved, all of it offline.
-- **Harmoni Link in Android's media controls.** While another device plays, the notification, lock screen, widget and car show its song and control it, and the output chip shows that device's name instead of "This phone". Your Link devices also appear in Android's output switcher: pick one to move playback there, and the volume slider controls that device.
+- **Harmoni Link in Android's media controls.** While another device plays, the notification, lock screen, widget and car show its song and control it, and the output chip shows that device's name instead of "This phone". Your Link devices also appear in Android's output switcher: pick one to move playback there, and the volume slider controls that device. And while the phone plays, a remote's volume slider is the phone's media volume, the one its volume keys change, so it follows the keys and the keys can always turn it back up.
 - **Android Auto**: browse Recently Played, Liked Songs, Playlists and Downloads, and search by voice.
 - **Home screen widget** with artwork, colour taken from the cover, and play/skip/back. It resumes your last queue even when the app isn't running.
 - **Haptics** throughout, using Android's own haptic constants.
@@ -30,7 +30,7 @@ It does everything the web app does (Home, Search, Library, Liked Songs, Recentl
 | `src/update/` | Updating from GitHub Releases: the check, the Software Update sheet, and the Updates rows in Settings. |
 | `src/home/` | Home's hero: your Spice, coloured from its covers, with a fan of them. |
 | `src/song/`, `src/spice/`, `src/ui/` | Rows, cards, tiles, menus (`collections.ts` plays or opens any collection), collection screens, Spice art, and the design system (`theme.ts` shares the web's tokens). |
-| `modules/harmoni-player/` | Kotlin: `PlaybackService` (Media3), `BassMeter`, `Downloads`, `Updater`, `NowPlayingWidget`, `AuthStore` (Keystore-encrypted tokens, refreshed natively so background playback never loses them), and the JS bridge. |
+| `modules/harmoni-player/` | Kotlin: `PlaybackService` (Media3), `BassMeter`, `Downloads`, `Updater`, `NowPlayingWidget`, `DeviceVolume` (Link's volume is the phone's media volume), `AuthStore` (Keystore-encrypted tokens, refreshed natively so background playback never loses them), and the JS bridge. |
 
 Two things worth knowing about the design:
 
