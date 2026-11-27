@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { BlurTargetView } from "expo-blur";
 import { useEffect, useRef, type ComponentRef } from "react";
-import { View } from "react-native";
+import { AppState, View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
 
 import { link, useLinkPref } from "@/link/link";
@@ -42,6 +42,20 @@ export default function AppLayout() {
     useLibrary.getState().load();
     useDownloads.getState().load();
     flushPendingListens();
+  }, [refreshMe]);
+
+  // Opening the app counts as being active, even with nothing to load: the
+  // server notes when an app's sign-in was last used (at most every 5 minutes)
+  // and that's what it shows as when someone was last active. It also picks up
+  // changes made meanwhile (server features, profile).
+  useEffect(() => {
+    let last = Date.now();
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active" || Date.now() - last < 5 * 60_000) return;
+      last = Date.now();
+      refreshMe();
+    });
+    return () => sub.remove();
   }, [refreshMe]);
 
   // Say so when the connection drops; downloads keep playing.
