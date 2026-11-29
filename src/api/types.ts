@@ -106,6 +106,8 @@ export interface SpiceCard {
   kind: "search" | "custom";
   /** Daily Spice only: the part of the day ("Morning") and when it changes next. */
   daily?: { part: string; endsAt: string };
+  /** Shared Spices only: who's in it, its maker first. */
+  blend?: { people: UserCard[] };
   covers: string[];
   seedCount?: number;
   autoNamed?: boolean;
@@ -127,6 +129,44 @@ export interface Spice extends SpiceCard {
     /** Super Processing is off, so it's empty. */
     needsSuperProcessing?: boolean;
   };
+  /** Shared Spices only. */
+  blend?: BlendInfo;
+}
+
+/** A Shared Spice (a Blend): made with other people, one mix for everyone in it. */
+export interface BlendInfo {
+  /** Who's in it, its maker first. */
+  people: UserCard[];
+  /** Asked in, and haven't answered yet. */
+  invited: UserCard[];
+  /** You made it: you can rename it, take people out and delete it. */
+  owner: boolean;
+  /** The path of its invite link, "/spice/<id>/join?key=…". */
+  inviteUrl: string;
+  /** Song id → ids of the people it's there for. */
+  credits: Record<string, string[]>;
+}
+
+/** A Shared Spice you've been asked into and haven't answered. */
+export interface BlendInvite {
+  id: string;
+  name: string;
+  covers: string[];
+  /** Who asked. */
+  from: UserCard;
+  /** Who's in it now. */
+  people: UserCard[];
+  createdAt: string;
+}
+
+/** What joining a Shared Spice would mean (from an invite or its link). */
+export interface BlendPreview {
+  id: string;
+  name: string;
+  covers: string[];
+  people: UserCard[];
+  invitedBy?: UserCard;
+  joined: boolean;
 }
 
 export interface LyricWord {

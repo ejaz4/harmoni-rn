@@ -14,6 +14,8 @@ import { player } from "@/player/player";
 import { ArtistRow, CardLink, Shelf as CardShelf, SongCard, SpiceCardLink, useShelfWidth } from "@/song/cards";
 import { openCollectionMenu, runCollection, useIsLoading, type CollectionRef } from "@/song/collections";
 import { SongTiles } from "@/song/tiles";
+import { BlendInvites } from "@/spice/BlendInvites";
+import { queryClient } from "@/state/query";
 import { DAILY_SPICE_HREF, useDailySpice } from "@/spice/daily";
 import { useCollections } from "@/state/collections";
 import { useSession } from "@/state/session";
@@ -43,7 +45,10 @@ export default function Home() {
   const data = q.data;
   useNow();
   return (
-    <Screen tab="(home)" title="Home" titleAt={64} refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
+    <Screen tab="(home)" title="Home" titleAt={64} refreshing={q.isRefetching} onRefresh={() => {
+        q.refetch();
+        queryClient.invalidateQueries({ queryKey: ["spice-invites"] });
+      }}>
       <View style={{ marginTop: 8, marginBottom: 20 }}>
         <Kicker color="rgba(244,243,241,0.53)">{today()}</Kicker>
         <Text variant="display" style={{ marginTop: 6 }}>
@@ -94,6 +99,8 @@ function HomeBody({ data }: { data: HomeData }) {
   return (
     <View>
       {data.shelves && !fresh ? <SpiceHero recent={data.recent} /> : fresh ? <WelcomeHero /> : <ResumeHero recent={data.recent} />}
+
+      <BlendInvites style={{ marginTop: 28 }} />
 
       {data.recent.length ? (
         <Section title="Jump back in" subtitle="What you've been playing lately" onLink={() => router.push("/recent")}>

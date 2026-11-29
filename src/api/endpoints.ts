@@ -17,6 +17,8 @@ import type {
   Song,
   Spice,
   SpiceCard,
+  BlendInvite,
+  BlendPreview,
   UserCard,
   Visibility,
 } from "./types";
@@ -76,7 +78,28 @@ export const Api = {
   spicesWithDaily: () => api<SpiceCard[]>("/api/spices"),
   createSpice: (seedIds: string[], name?: string) =>
     api<SpiceCard>("/api/spices", { method: "POST", body: { seedIds, name }, timeoutMs: 60_000 }),
+  /** A Shared Spice, with you in it, asking these people in (by username). */
+  createBlend: (usernames: string[], name?: string) =>
+    api<SpiceCard>("/api/spices", { method: "POST", body: { blend: true, usernames, name }, timeoutMs: 60_000 }),
   spiceSuggestions: () => api<Song[]>("/api/spices/suggestions"),
+  /** Shared Spices you've been asked into and haven't answered, newest first. */
+  spiceInvites: () => api<BlendInvite[]>("/api/spices/invites"),
+  /** What joining would mean: for people in it, people asked in, and anyone with the link's `key`. */
+  blendPreview: (id: string, key?: string | null) =>
+    api<BlendPreview>(`/api/spices/${enc(id)}/members${key ? `?key=${enc(key)}` : ""}`),
+  /** Joins it: asked in by name (no key), or with the key from its link. */
+  joinSpice: (id: string, key?: string | null) =>
+    api<void>(`/api/spices/${enc(id)}/members`, { method: "POST", body: key ? { key } : {}, timeoutMs: 60_000 }),
+  /** Leaves it ("me"), or takes someone out (its maker only). */
+  removeSpiceMember: (id: string, userId: string) => api<void>(`/api/spices/${enc(id)}/members/${enc(userId)}`, { method: "DELETE" }),
+  /** Asks people in (anyone in it can). Returns everyone asked who hasn't answered. */
+  inviteToSpice: (id: string, usernames: string[]) =>
+    api<UserCard[]>(`/api/spices/${enc(id)}/invites`, { method: "POST", body: { usernames } }),
+  /** Says no to an invite ("me"), or calls one off (anyone in it). */
+  removeSpiceInvite: (id: string, userId: string) => api<void>(`/api/spices/${enc(id)}/invites/${enc(userId)}`, { method: "DELETE" }),
+  /** Its maker only: a new invite link (the old one stops working). */
+  resetSpiceLink: (id: string) =>
+    api<{ inviteUrl: string }>(`/api/spices/${enc(id)}`, { method: "PATCH", body: { resetLink: true } }),
   /** `tz` keeps the Daily Spice's parts of the day in this phone's time zone. */
   spice: (id: string, tz?: string) => api<Spice>(`/api/spices/${enc(id)}${tz ? `?tz=${enc(tz)}` : ""}`, { timeoutMs: 60_000 }),
   renameSpice: (id: string, name: string | null) => api<void>(`/api/spices/${enc(id)}`, { method: "PATCH", body: { name } }),

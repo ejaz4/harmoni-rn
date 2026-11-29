@@ -1,4 +1,4 @@
-import { memo, useEffect } from "react";
+import { memo, useEffect, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
@@ -44,6 +44,7 @@ export const SongRow = memo(function SongRow({
   onMore,
   last,
   compact,
+  badge,
 }: {
   song: Song;
   index: number;
@@ -53,6 +54,8 @@ export const SongRow = memo(function SongRow({
   last?: boolean;
   /** No artwork (album tracklists). */
   compact?: boolean;
+  /** Before the artists: who a Shared Spice's song is for. */
+  badge?: ReactNode;
 }) {
   const current = useCurrentState(song.id);
   const liked = useIsLiked(song.id);
@@ -98,6 +101,7 @@ export const SongRow = memo(function SongRow({
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
           {dl === "done" ? <Icon name="download-solid" size={12} color={colors.text3} /> : null}
           {liked ? <Icon name="heart-solid" size={11} color={colors.text3} /> : null}
+          {badge}
           <Text variant="subhead" color={colors.text2} numberOfLines={1} style={{ flexShrink: 1 }}>
             {artistLine(song)}
           </Text>

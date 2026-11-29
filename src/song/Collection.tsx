@@ -74,6 +74,10 @@ export interface CollectionProps {
   menuLabel?: string;
   rowExtras?: (song: Song, i: number) => Extra[];
   empty?: { title: string; body: string; action?: string; onAction?: () => void };
+  /** In place of `empty` when there are no songs: something more than a title and a line (a Shared Spice nobody's joined). */
+  emptyView?: ReactNode;
+  /** Before a row's artists: whose taste a Shared Spice's song is there for. */
+  rowBadge?: (song: Song) => ReactNode;
   noMatch?: (q: string) => string;
   footer?: ReactNode;
   below?: ReactNode;
@@ -265,6 +269,8 @@ export function Collection(p: CollectionProps) {
               </View>
             ))}
           </View>
+        ) : !songs.length && p.emptyView ? (
+          p.emptyView
         ) : !songs.length && p.empty ? (
           <EmptyState title={p.empty.title} body={p.empty.body} action={p.empty.action} onAction={p.empty.onAction} icon="music" />
         ) : query.trim() && !shown.length ? (
@@ -288,6 +294,7 @@ export function Collection(p: CollectionProps) {
                   index={index}
                   numbered={numbered}
                   compact={p.compact}
+                  badge={p.rowBadge?.(item)}
                   onPress={onPress}
                   onMore={onMore}
                   last={index === shown.length - 1}

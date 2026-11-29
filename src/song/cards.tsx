@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native"
 
 import { useArtistImage } from "@/api/token";
 import type { ArtistCard, Song, SpiceCard } from "@/api/types";
-import { plural } from "@/lib/format";
+import { spiceSubtitle } from "@/spice/blend";
 import { player } from "@/player/player";
 import { SpiceArt } from "@/spice/SpiceArt";
 import { Artwork } from "@/ui/Artwork";
@@ -151,14 +151,9 @@ export const SongCard = memo(function SongCard({ song, list, index, width }: { s
 
 export const SpiceCardLink = memo(function SpiceCardLink({ spice, width }: { spice: SpiceCard; width: number }) {
   const collection: CollectionRef = { kind: "spice", id: spice.daily ? "daily" : spice.id, name: spice.name };
-  const subtitle = spice.daily
-    ? `Spice · ${spice.daily.part}`
-    : spice.kind === "custom"
-      ? `Spice · ${plural(spice.seedCount ?? 0, "seed")}`
-      : "Spice · fresh daily";
   return (
-    <CardLink title={spice.name} subtitle={subtitle} width={width} collection={collection}>
-      <SpiceArt name={spice.name} covers={spice.covers} clearRight />
+    <CardLink title={spice.name} subtitle={spiceSubtitle(spice)} width={width} collection={collection}>
+      <SpiceArt name={spice.name} covers={spice.covers} people={spice.blend?.people} clearRight />
     </CardLink>
   );
 });

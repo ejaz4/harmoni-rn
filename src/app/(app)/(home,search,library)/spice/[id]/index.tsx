@@ -4,9 +4,13 @@ import { useEffect, useState } from "react";
 import { View, useWindowDimensions } from "react-native";
 
 import { Api } from "@/api/endpoints";
-import type { Spice, SpiceCard } from "@/api/types";
+import type { BlendInfo, Spice, SpiceCard, UserCard } from "@/api/types";
 import { countdown, deviceTimeZone, whenPhrase } from "@/lib/day-part";
 import { plural } from "@/lib/format";
+import { copyLink } from "@/lib/share";
+import { andList, blendDescription, firstName, waitingTitle } from "@/spice/blend";
+import { BlendFaces } from "@/spice/BlendFaces";
+import { InviteLink, openBlendSheet } from "@/spice/BlendSheet";
 import { useDailySpice } from "@/spice/daily";
 import { useSession } from "@/state/session";
 import { Collection } from "@/song/Collection";
@@ -16,7 +20,10 @@ import { GrindingNote, SpiceGrinder } from "@/spice/SpiceGrinder";
 import { libraryChanged } from "@/state/collections";
 import { queryClient } from "@/state/query";
 import { Section, SmallButton } from "@/ui/bits";
+import { Button } from "@/ui/Button";
+import { Icon } from "@/ui/Icon";
 import { confirm, prompt, toast, type MenuItem } from "@/ui/overlays";
+import { IconButton, Press } from "@/ui/Press";
 import { Text } from "@/ui/Text";
 import { colors } from "@/ui/theme";
 
@@ -35,6 +42,7 @@ function Countdown({ to }: { to: string }) {
 }
 
 function describe(s: Spice): string {
+  if (s.blend) return blendDescription(s.blend);
   if (s.daily) return `What you play ${whenPhrase(s.daily.part)}${s.daily.source ? `, with a dash of ${s.daily.source.name}` : ""}.`;
   if (s.kind === "custom") return `Grown from ${plural(s.seeds.length || s.seedCount || 0, "seed song")}, and different every day.`;
   return "Picked for you from what you listen to, and different every day.";
@@ -66,12 +74,60 @@ export default function SpiceScreen() {
     q.refetch();
   };
 
+  const rename = async () => {
+    if (!s) return;
+    const name = await prompt({ title: "Rename Spice", label: "Name", defaultValue: s.name, confirm: "Save" });
+    if (!name) return;
+    try {
+      await Api.renameSpice(s.id, name);
+      reload();
+    } catch {
+      toast("Couldn't rename it.", "error");
+    }
+  };
+
+  const remove = async () => {
+    if (!s) return;
+    const others = (s.blend?.people.length ?? 0) > 1;
+    if (!(await confirm({ title: `Delete “${s.name}”${others ? " for everyone in it" : ""}?`, note: "This can't be undone.", confirm: "Delete", danger: true }))) return;
+    try {
+      await Api.deleteSpice(s.id);
+      toast(`Deleted ${s.name}`);
+      queryClient.removeQueries({ queryKey: ["spice", id] });
+      libraryChanged();
+      router.back();
+    } catch {
+      toast("Couldn't delete it.", "error");
+    }
+  };
+
+  // Leaving a Shared Spice: the last one out deletes it, and the maker hands it on.
+  const leave = async () => {
+    const blend = s?.blend;
+    if (!s || !blend) return;
+    if (blend.people.length === 1) return remove();
+    const next = blend.owner ? ` ${blend.people[1].name} looks after it from now on.` : "";
+    if (!(await confirm({ title: `Leave “${s.name}”?`, note: `Your listening leaves the mix.${next}`, confirm: "Leave", danger: true }))) return;
+    try {
+      await Api.removeSpiceMember(s.id, "me");
+      toast(`You left ${s.name}`);
+      queryClient.removeQueries({ queryKey: ["spice", id] });
+      libraryChanged();
+      router.back();
+    } catch {
+      toast("Couldn't leave it. Try again?", "error");
+    }
+  };
+
+  const people = () => s && openBlendSheet(s, leave);
+
   const menu = (): MenuItem[] => {
     if (!s) return [];
     const items: MenuItem[] = [
       {
         label: "Save as playlist",
         icon: "snapshot",
+        disabled: !s.songs.length,
         onPress: async () => {
           try {
             const p = await Api.snapshotSpice(s.id);
@@ -83,40 +139,27 @@ export default function SpiceScreen() {
         },
       },
     ];
-    if (s.kind === "custom" && s.owned) {
+    const blend = s.blend;
+    if (blend) {
+      items.push(
+        { label: "People and invites", icon: "users", onPress: people },
+        {
+          label: "Copy invite link",
+          icon: "link",
+          onPress: () => copyLink(blend.inviteUrl).then((ok) => toast(ok ? "Invite link copied" : "Couldn't copy the link.", ok ? "info" : "error")),
+        },
+        ...(blend.owner ? [{ label: "Rename", icon: "edit" as const, onPress: rename }] : []),
+        "divider",
+        blend.people.length === 1
+          ? { label: "Delete Spice", icon: "trash", danger: true, onPress: remove }
+          : { label: "Leave Spice", icon: "logout", danger: true, onPress: leave },
+        ...(blend.owner && blend.people.length > 1 ? [{ label: "Delete for everyone", icon: "trash" as const, danger: true, onPress: remove }] : []),
+      );
+    } else if (s.kind === "custom" && s.owned) {
       items.push(
         { label: "Change its songs", icon: "spice", onPress: () => router.push(`/spice/${s.id}/seeds`) },
-        {
-          label: "Rename",
-          icon: "edit",
-          onPress: async () => {
-            const name = await prompt({ title: "Rename Spice", label: "Name", defaultValue: s.name, confirm: "Save" });
-            if (!name) return;
-            try {
-              await Api.renameSpice(s.id, name);
-              reload();
-            } catch {
-              toast("Couldn't rename it.", "error");
-            }
-          },
-        },
-        {
-          label: "Delete Spice",
-          icon: "trash",
-          danger: true,
-          onPress: async () => {
-            if (!(await confirm({ title: `Delete “${s.name}”?`, note: "This can't be undone.", confirm: "Delete", danger: true }))) return;
-            try {
-              await Api.deleteSpice(s.id);
-              toast(`Deleted ${s.name}`);
-              queryClient.removeQueries({ queryKey: ["spice", id] });
-              libraryChanged();
-              router.back();
-            } catch {
-              toast("Couldn't delete it.", "error");
-            }
-          },
-        },
+        { label: "Rename", icon: "edit", onPress: rename },
+        { label: "Delete Spice", icon: "trash", danger: true, onPress: remove },
       );
     }
     return items;
@@ -124,13 +167,46 @@ export default function SpiceScreen() {
 
   const custom = s?.kind === "custom";
   const needsSP = !!s?.daily?.needsSuperProcessing;
+  const blend = s?.blend;
+  const shared = !!blend || !!cached?.blend;
+  // Nobody's joined yet: the link, front and centre.
+  const waiting = !!blend && blend.people.length < 2;
+  const byId = new Map(blend?.people.map((p) => [p.id, p]));
   return (
     <Collection
-      kind="Spice"
+      kind={shared ? "Shared Spice" : "Spice"}
       title={s?.name ?? ""}
       description={s ? describe(s) : undefined}
-      meta={s?.expiresAt ? <Countdown to={s.expiresAt} /> : undefined}
-      art={s ? <SpiceArt name={s.name} covers={s.covers} /> : <SpiceGrinder size={artSize} seed={seedName} />}
+      meta={
+        blend ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Press onPress={people} feedback="tap" scaleTo={0.96} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <BlendFaces people={blend.people} size={22} max={6} />
+              <Text variant="footnote" color={colors.text2}>
+                {plural(blend.people.length, "person", "people")}
+              </Text>
+            </Press>
+            {s?.expiresAt && !waiting ? (
+              <>
+                <Text variant="footnote" color={colors.text3}>
+                  ·
+                </Text>
+                <Countdown to={s.expiresAt} />
+              </>
+            ) : null}
+          </View>
+        ) : s?.expiresAt ? (
+          <Countdown to={s.expiresAt} />
+        ) : undefined
+      }
+      actions={
+        blend ? (
+          <IconButton label="Invite people" onPress={people} size={42}>
+            <Icon name="user-plus" size={22} color={colors.text2} />
+          </IconButton>
+        ) : undefined
+      }
+      art={s ? <SpiceArt name={s.name} covers={s.covers} people={blend?.people} /> : <SpiceGrinder size={artSize} seed={seedName} />}
       artUrl={s?.covers[0]}
       songs={s?.songs}
       numbered
@@ -140,7 +216,13 @@ export default function SpiceScreen() {
       findLabel="Find in Spice"
       menu={menu}
       menuLabel="Spice options"
-      loadingNote={<GrindingNote body={id === "daily" ? "Picking what suits this time of day." : undefined} />}
+      loadingNote={
+        <GrindingNote
+          body={id === "daily" ? "Picking what suits this time of day." : shared ? "Blending how you all listen into one mix." : undefined}
+        />
+      }
+      emptyView={waiting && blend && s ? <BlendWaiting blend={blend} name={s.name} onPick={people} /> : undefined}
+      rowBadge={blend ? (song) => <Credit people={(blend.credits[song.id] ?? []).flatMap((p) => byId.get(p) ?? [])} /> : undefined}
       error={q.isError ? { title: "Spice not found", body: "It may have been deleted, or it belongs to someone else." } : null}
       noMatch={(x) => `Nothing in this Spice matches “${x}”.`}
       empty={
@@ -158,7 +240,9 @@ export default function SpiceScreen() {
                 }
               },
             }
-          : s?.daily
+          : blend
+            ? { title: "Nothing to blend yet", body: "Harmoni doesn't know what you're each into yet. Play some music, like a few songs, and it fills in." }
+            : s?.daily
             ? { title: "Still getting to know you", body: "Play some music and your Spice fills in with what suits each part of your day." }
             : custom
               ? {
@@ -200,5 +284,40 @@ export default function SpiceScreen() {
       refreshing={q.isRefetching}
       onRefresh={() => q.refetch()}
     />
+  );
+}
+
+/** Whose taste a song is there for: their faces, before its artists. */
+function Credit({ people }: { people: UserCard[] }) {
+  if (!people.length) return null;
+  return (
+    <View accessible accessibilityLabel={`For ${andList(people.map((p) => firstName(p.name)))}`}>
+      <BlendFaces people={people} size={14} max={3} ringWidth={1} />
+    </View>
+  );
+}
+
+/** A Shared Spice nobody's joined yet: who's been asked, and the link to send. */
+function BlendWaiting({ blend, name, onPick }: { blend: BlendInfo; name: string; onPick: () => void }) {
+  return (
+    <View style={{ alignItems: "center", gap: 12, paddingTop: 12, paddingBottom: 24 }}>
+      <BlendFaces
+        people={[...blend.people, ...blend.invited]}
+        pending={new Set(blend.invited.map((p) => p.id))}
+        size={44}
+        max={6}
+      />
+      <Text variant="title3" align="center">
+        {waitingTitle(blend.invited)}
+      </Text>
+      <Text variant="callout" color={colors.text2} align="center" style={{ marginBottom: 6 }}>
+        Send the link to {blend.invited.length ? "anyone else you'd like in" : "your friends"}. As soon as someone joins, Harmoni blends how you
+        listen into one mix you share, made fresh every day.
+      </Text>
+      <View style={{ alignSelf: "stretch" }}>
+        <InviteLink path={blend.inviteUrl} name={name} />
+      </View>
+      <Button label="Ask people by name" icon="user-plus" variant="secondary" onPress={onPick} style={{ alignSelf: "stretch" }} />
+    </View>
   );
 }

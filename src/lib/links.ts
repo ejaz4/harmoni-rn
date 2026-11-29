@@ -12,10 +12,11 @@ export function routeForLink(url: string, origin: string | null): string | null 
     return null;
   }
   const path = u.pathname.replace(/\/+$/, "");
-  const ok = /^\/(u\/[^/]+(\/(followers|following|likes))?|song\/[^/]+|playlist\/[^/]+|spice\/[^/]+|album\/[^/]+|artist\/[^/]+)$/.test(
+  const ok = /^\/(u\/[^/]+(\/(followers|following|likes))?|song\/[^/]+|playlist\/[^/]+|spice\/[^/]+(\/join)?|album\/[^/]+|artist\/[^/]+)$/.test(
     path,
   );
   if (!ok) return null;
-  const key = path.startsWith("/playlist/") ? u.searchParams.get("key") : null;
+  // A playlist's link and a Shared Spice's invite carry a key.
+  const key = path.startsWith("/playlist/") || path.endsWith("/join") ? u.searchParams.get("key") : null;
   return key ? `${path}?key=${encodeURIComponent(key)}` : path;
 }

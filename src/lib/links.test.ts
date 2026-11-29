@@ -12,4 +12,8 @@ test("web links become routes", () => {
   expect(routeForLink("https://music.example.com/settings", o)).toBe(null);
   expect(routeForLink("/u/someone", o)).toBe("/u/someone");
   expect(routeForLink("/spice/daily", null)).toBe("/spice/daily");
+  expect(routeForLink("https://music.example.com/spice/s1/join?key=a%2Bb", o)).toBe("/spice/s1/join?key=a%2Bb");
+  expect(routeForLink("https://music.example.com/spice/s1/join", o)).toBe("/spice/s1/join");
+  expect(routeForLink("https://music.example.com/spice/s1?key=x", o)).toBe("/spice/s1");
+  expect(routeForLink("https://music.example.com/spice/s1/seeds", o)).toBe(null);
 });

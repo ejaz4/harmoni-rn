@@ -369,11 +369,35 @@ function Body({
                 </Text>
               </Press>
             ) : (
-              <FollowButton
-                user={profile.user}
-                accent={look.accent}
-                onChange={(u) => onChange({ ...profile, user: u, followers: profile.followers + (u.youFollow ? 1 : -1) })}
-              />
+              <>
+                <FollowButton
+                  user={profile.user}
+                  accent={look.accent}
+                  onChange={(u) => onChange({ ...profile, user: u, followers: profile.followers + (u.youFollow ? 1 : -1) })}
+                />
+                {/* A Spice of the two of you, with them already picked. */}
+                <Press
+                  onPress={() => router.push(`/spice/new?with=${encodeURIComponent(profile.user.username)}`)}
+                  feedback="tap"
+                  scaleTo={0.95}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Make a Spice with ${profile.user.name}`}
+                  style={{
+                    height: 40,
+                    paddingHorizontal: 16,
+                    borderRadius: 20,
+                    backgroundColor: colors.surface3,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 7,
+                  }}
+                >
+                  <Icon name="spice" size={17} color={colors.text} />
+                  <Text variant="subhead" weight={600}>
+                    Spice together
+                  </Text>
+                </Press>
+              </>
             )}
             <IconButton label="Share profile" onPress={share} size={40} style={{ backgroundColor: colors.surface3, borderRadius: 20 }}>
               <Icon name="share" size={19} color={colors.text} />

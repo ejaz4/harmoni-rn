@@ -169,7 +169,7 @@ function ShareSheet({
   );
 }
 
-function PillButton({ icon, label, primary, onPress }: { icon: IconName; label: string; primary?: boolean; onPress: () => void }) {
+export function PillButton({ icon, label, primary, onPress }: { icon: IconName; label: string; primary?: boolean; onPress: () => void }) {
   return (
     <Press
       onPress={onPress}
@@ -343,3 +343,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
 });
+
+/** For the other sheets that send a link or pick people (a Shared Spice's). */
+export { styles as sheetStyles };

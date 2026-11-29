@@ -4,8 +4,10 @@ import { memo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 
+import type { UserCard } from "@/api/types";
 import { sized } from "@/lib/art";
 import { Text } from "@/ui/Text";
+import { BlendFaces } from "./BlendFaces";
 
 const GRAIN = require("../../assets/images/grain.png");
 
@@ -18,8 +20,23 @@ function hash(name: string) {
 
 const hsl = (h: number, s: number, l: number, a = 1) => `hsla(${h % 360}, ${s}%, ${l}%, ${a})`;
 
-/** The generated Spice cover: two hues from the name, blurred covers, a tint and the label. */
-export const SpiceArt = memo(function SpiceArt({ name, covers = [], label = true, clearRight = false }: { name: string; covers?: string[]; label?: boolean; clearRight?: boolean }) {
+/**
+ * The generated Spice cover: two hues from the name, blurred covers, a tint and the label.
+ * A Shared Spice's has its people's faces in the top corner.
+ */
+export const SpiceArt = memo(function SpiceArt({
+  name,
+  covers = [],
+  label = true,
+  clearRight = false,
+  people,
+}: {
+  name: string;
+  covers?: string[];
+  label?: boolean;
+  clearRight?: boolean;
+  people?: Pick<UserCard, "id" | "name" | "avatarUrl" | "accent">[];
+}) {
   const [w, setW] = useState(0);
   const h = hash(name);
   const A = h % 360;
@@ -68,6 +85,15 @@ export const SpiceArt = memo(function SpiceArt({ name, covers = [], label = true
       <LinearGradient colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.45)"]} locations={[0.45, 1]} style={StyleSheet.absoluteFill} />
       {/* Grain and powder specks, like the web's noise layers. */}
       <Image source={GRAIN} style={[StyleSheet.absoluteFill, { opacity: 0.9 }]} contentFit="cover" />
+      {people?.length && w > 0 ? (
+        <BlendFaces
+          people={people}
+          size={Math.max(16, w * 0.17)}
+          ring="rgba(0,0,0,0.3)"
+          ringWidth={Math.max(1.5, w * 0.01)}
+          style={{ position: "absolute", top: w * 0.07, left: w * 0.08 }}
+        />
+      ) : null}
       {label && w > 0 ? (
         <View style={{ position: "absolute", left: w * 0.08, right: clearRight ? w * 0.28 : w * 0.08, bottom: w * 0.07, gap: w * 0.015 }}>
           <Text size={Math.max(8, w * 0.055)} weight={700} color="rgba(255,255,255,0.85)" style={{ letterSpacing: Math.max(8, w * 0.055) * 0.24, lineHeight: Math.max(8, w * 0.055) * 1.2 }}>

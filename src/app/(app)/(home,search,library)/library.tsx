@@ -10,6 +10,8 @@ import { kv } from "@/lib/storage";
 import { CardLink, SpiceCardLink, useGridWidth } from "@/song/cards";
 import { openCollectionMenu } from "@/song/collections";
 import { DAILY_SPICE_HREF, useDailySpice } from "@/spice/daily";
+import { BlendInvites } from "@/spice/BlendInvites";
+import { queryClient } from "@/state/query";
 import { useSpiceDraft } from "@/spice/draft";
 import { libraryChanged, sortCollections, usePlaylists, useSharedPlaylists, useSpices } from "@/state/collections";
 import { Chip, EmptyState, Skeleton } from "@/ui/bits";
@@ -41,7 +43,7 @@ export function openNewMenu() {
       {
         label: "New Spice",
         icon: "spice",
-        detail: "A mix that grows from a few songs",
+        detail: "A mix grown from songs, or with friends",
         onPress: () => {
           useSpiceDraft.setState({ seeds: [] });
           router.push("/spice/new");
@@ -104,6 +106,7 @@ export default function Library() {
         playlists.refetch();
         spices.refetch();
         shared.refetch();
+        queryClient.invalidateQueries({ queryKey: ["spice-invites"] });
       }}
     >
       <View
@@ -139,6 +142,8 @@ export default function Library() {
           </Text>
         </Press>
       </View>
+
+      <BlendInvites style={{ marginBottom: 20 }} />
 
       <View>
         <NavRow

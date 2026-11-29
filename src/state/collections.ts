@@ -30,5 +30,5 @@ export function collectionsNow(): Collection[] {
 
 /** After likes, playlists or Spices change: what the web calls bumping the library version. */
 export function libraryChanged() {
-  for (const k of ["home", "playlists", "spices", "likes", "playlist", "spice"]) queryClient.invalidateQueries({ queryKey: [k] });
+  for (const k of ["home", "playlists", "spices", "likes", "playlist", "spice", "spice-invites"]) queryClient.invalidateQueries({ queryKey: [k] });
 }

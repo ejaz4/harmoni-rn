@@ -2,7 +2,7 @@
 
 A native Android app for [Harmoni](../harmoni-next) servers, built with React Native (Expo SDK 58) and a local Kotlin module for playback. It works with any Harmoni server that supports app sign-in (OAuth): you type the server's address, sign in on the server's own page in a Custom Tab, and come back signed in.
 
-It does everything the web app does (Home, Search, Library, Liked Songs, Recently Played, your Daily Spice, playlists and sharing them, albums, artists, Spices and the seed picker, profiles and following, people in search, song links, synced lyrics, the queue, autoplay, Harmoni Link, invites, Apple Music and Spotify import, account settings), plus things only an app can:
+It does everything the web app does (Home, Search, Library, Liked Songs, Recently Played, your Daily Spice, playlists and sharing them, albums, artists, Spices and the seed picker, Shared Spices made with friends (invites, invite links, whose taste each song is for), profiles and following, people in search, song links, synced lyrics, the queue, autoplay, Harmoni Link, invites, Apple Music and Spotify import, account settings), plus things only an app can:
 
 - **Background playback** with a Media3 `MediaSessionService`: notification, lock screen and Bluetooth controls, a heart button in the media controls, headset buttons, audio focus, and pausing when headphones come out.
 - **Downloads** for offline listening (songs, albums, playlists, Spices, or everything you like), stored in Media3's download cache, so playback finds them automatically. They save in the order they're on screen, top to bottom, and whatever list you have open goes first (`Downloads.kt` keeps the line itself: Media3 only orders by when songs were added). Each song shows a ring while it waits and fills. The Downloads page is your library as it is on the phone: Liked Songs, your playlists and Spices, each with just the songs saved, all of it offline.
@@ -14,7 +14,7 @@ It does everything the web app does (Home, Search, Library, Liked Songs, Recentl
 - Resumes where you left off after the app is closed or the phone restarts.
 - **A backdrop that moves with the music.** `BassMeter` sits between ExoPlayer's audio renderer and the sink, low-passes each decoded buffer and lines it up with what's coming out of the speaker (no microphone permission, unlike `Visualizer`). Now Playing reads the next half second at a time and plays it out on the UI thread.
 - **Updates itself** from this repository's GitHub Releases, so testers don't need a store or Obtainium (see [Updates](#updates)).
-- **Links open in the app.** `https://<server>/u/…`, `/song/…`, `/playlist/…?key=…`, `/spice/…`, `/album/…` and `/artist/…` open the matching screen (see [Links](#links)).
+- **Links open in the app.** `https://<server>/u/…`, `/song/…`, `/playlist/…?key=…`, `/spice/…` (and a Shared Spice's invite link, `/spice/…/join?key=…`), `/album/…` and `/artist/…` open the matching screen (see [Links](#links)).
 
 ## Layout
 

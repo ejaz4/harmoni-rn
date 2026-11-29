@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Keyboard, KeyboardAvoidingView, StyleSheet, TextInput, View } from "react-native";
 import Animated, { FadeIn, LinearTransition, ZoomIn, ZoomOut } from "react-native-reanimated";
 
@@ -22,8 +22,8 @@ import { colors, fonts } from "@/ui/theme";
 import { autoName, useSpiceDraft } from "./draft";
 import { SpiceArt } from "./SpiceArt";
 
-/** New Spice (no `spice`) or Change seeds (with one). */
-export function SeedPicker({ spice }: { spice?: Spice }) {
+/** New Spice (no `spice`), or Change seeds (with one). `switcher` swaps New Spice over to people. */
+export function SeedPicker({ spice, switcher }: { spice?: Spice; switcher?: ReactNode }) {
   const dock = useDockHeight();
   const [picked, setPicked] = useState<Song[]>(() => (spice ? spice.seeds : useSpiceDraft.getState().seeds));
   const [name, setName] = useState(spice && !spice.autoNamed ? spice.name : "");
@@ -122,6 +122,7 @@ export function SeedPicker({ spice }: { spice?: Spice }) {
               ? "Add songs or take some away. It remakes itself from them the next time you open it."
               : "Pick a few songs you love. Harmoni grows a mix from them, and makes it fresh every day."}
           </Text>
+          {switcher}
         </View>
 
         {picked.length ? (

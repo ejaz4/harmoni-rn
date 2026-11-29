@@ -2,11 +2,12 @@ import { router } from "expo-router";
 import { create } from "zustand";
 
 import { Api } from "@/api/endpoints";
-import type { Song } from "@/api/types";
+import type { Song, SpiceCard } from "@/api/types";
 import { download } from "@/downloads/downloads";
 import { deviceTimeZone } from "@/lib/day-part";
 import { albumPath, artistPath, copyLink, playlistPath, shareLink } from "@/lib/share";
 import { player } from "@/player/player";
+import { queryClient } from "@/state/query";
 import { DAILY_SPICE_HREF } from "@/spice/daily";
 import { openMenu, toast, type MenuItem, type MenuPreview } from "@/ui/overlays";
 
@@ -47,6 +48,13 @@ async function songsOf(c: CollectionRef): Promise<Song[]> {
   }
 }
 
+/** Why a Spice has nothing to play: a Shared Spice may be waiting for someone to join. */
+function emptySpiceNote(id: string): string {
+  const card = queryClient.getQueryData<SpiceCard[]>(["spices"])?.find((x) => x.id === id);
+  if (card?.blend) return card.blend.people.length < 2 ? "Nobody's joined it yet." : "Nothing to blend yet.";
+  return card?.kind === "custom" ? "Add a seed song first." : "Nothing in this Spice yet.";
+}
+
 /** Which collection is fetching its songs right now, so its play button can spin. */
 export const useCollectionLoading = create<{ key: string | null }>(() => ({ key: null }));
 
@@ -55,7 +63,7 @@ export async function runCollection(c: CollectionRef, how: "play" | "shuffle" | 
   useCollectionLoading.setState({ key: collectionKey(c) });
   try {
     const songs = await songsOf(c);
-    if (!songs.length) return toast(c.kind === "spice" ? "Nothing in this Spice yet." : "Nothing to play in here yet.");
+    if (!songs.length) return toast(c.kind === "spice" ? emptySpiceNote(c.id) : "Nothing to play in here yet.");
     if (how === "play") player.play(songs, 0);
     else if (how === "shuffle") player.play(songs, Math.floor(Math.random() * songs.length), { shuffle: true });
     else if (how === "next") {

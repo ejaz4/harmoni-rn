@@ -29,7 +29,8 @@ async function full(song: Song): Promise<Song> {
 }
 
 function addToPlaylistItems(song: Song): MenuItem[] {
-  const cols = collectionsNow();
+  // A Shared Spice grows from its people, not from seeds.
+  const cols = collectionsNow().filter((c) => c.type === "playlist" || c.kind === "custom");
   const items: MenuItem[] = [
     {
       label: "New playlist…",
