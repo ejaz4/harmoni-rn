@@ -48,7 +48,7 @@ export interface DownloadEvent {
 }
 
 /** The settings kept natively (Prefs.kt), with their defaults there. */
-export type NativePref = "wifiOnlyDownloads" | "skipSilence" | "playAlongside" | "stopOnSwipe" | "mediaHeart";
+export type NativePref = "wifiOnlyDownloads" | "skipSilence" | "playAlongside" | "stopOnSwipe" | "mediaHeart" | "bassMeter";
 
 export interface ArtworkColors {
   color: string;

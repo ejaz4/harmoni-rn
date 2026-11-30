@@ -4,7 +4,8 @@ import Foundation
 /// same keys and defaults.
 ///
 /// On iOS: `wifiOnlyDownloads` keeps downloads off mobile data and hotspots, `playAlongside`
-/// mixes with other apps' audio, `mediaHeart` shows the like button on the lock screen.
+/// mixes with other apps' audio, `mediaHeart` shows the like button on the lock screen, `bassMeter` puts the bass meter on
+/// each song (Look & feel › Move with the music).
 /// `skipSilence` and `stopOnSwipe` are kept but do nothing here (AVPlayer can't skip silence;
 /// iOS always stops an app's music when it's swiped away), and Settings hides them.
 enum Prefs {
@@ -14,6 +15,7 @@ enum Prefs {
     "playAlongside": false,
     "stopOnSwipe": false,
     "mediaHeart": true,
+    "bassMeter": true,
   ]
 
   private static let store = UserDefaults(suiteName: "harmoni.settings") ?? .standard

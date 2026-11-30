@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { BlurTargetView } from "expo-blur";
 import { useEffect, useRef, type ComponentRef } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
 
 import { link, useLinkPref } from "@/link/link";
@@ -32,6 +32,7 @@ export default function AppLayout() {
   useEffect(() => {
     Native.setSmooth(kv.get("settings.smoothPause", true));
     Native.setCrossfade(kv.get("settings.crossfade", 0));
+    if (Platform.OS === "ios") Native.setPref("bassMeter", kv.get("settings.bassBackdrop", true));
     restorePlayer();
     refreshMe();
     // Settings › Look & feel › Open on.

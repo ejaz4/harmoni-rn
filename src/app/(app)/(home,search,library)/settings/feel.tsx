@@ -1,7 +1,9 @@
+import Native from "harmoni-player";
 import { useState } from "react";
+import { Platform } from "react-native";
 
 import { hapticsEnabled, setHapticsEnabled } from "@/lib/haptics";
-import { Choice, Group, KvSwitch, Row, SettingsPage } from "@/settings/parts";
+import { Choice, Group, Row, SettingsPage, useKvSwitch } from "@/settings/parts";
 import { setPref, usePrefs, type OpenOn } from "@/settings/prefs";
 import { Switch } from "@/ui/bits";
 
@@ -14,6 +16,7 @@ const OPEN_ON: { value: OpenOn; label: string }[] = [
 
 export default function FeelSettings() {
   const [haptics, setHaptics] = useState(hapticsEnabled());
+  const [bass, setBass] = useKvSwitch("settings.bassBackdrop", true);
   const reduceMotion = usePrefs((s) => s.reduceMotion);
   const hideNumbers = usePrefs((s) => s.hideNumbers);
   const openOn = usePrefs((s) => s.openOn);
@@ -30,7 +33,14 @@ export default function FeelSettings() {
           />
         </Row>
         <Row title="Move with the music" note="In Now Playing, the background swells and glows with the bass.">
-          <KvSwitch k="settings.bassBackdrop" initial />
+          <Switch
+            value={bass}
+            onChange={(v) => {
+              setBass(v);
+              // On iOS the meter is a tap in each song's audio path: off, songs go without it.
+              if (Platform.OS === "ios") Native.setPref("bassMeter", v);
+            }}
+          />
         </Row>
         <Row title="Reduce motion" note="Calmer animations. Android's Remove animations setting does this too.">
           <Switch value={reduceMotion} onChange={(v) => setPref("reduceMotion", v)} />

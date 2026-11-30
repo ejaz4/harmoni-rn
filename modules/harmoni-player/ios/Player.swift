@@ -403,6 +403,8 @@ final class Player: NSObject {
     }
     observations[ObjectIdentifier(item)] = [status]
     let key = ObjectIdentifier(item)
+    // Move with the music off: no tap in the audio path at all.
+    guard Prefs.get("bassMeter") else { return item }
     BassMeter.attach(to: item) { [weak self] meter in
       guard let self, self.observations[key] != nil else { return } // gone already
       self.meterLock.lock()
