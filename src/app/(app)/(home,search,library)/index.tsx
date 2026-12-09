@@ -15,6 +15,7 @@ import { ArtistRow, CardLink, Shelf as CardShelf, SongCard, SpiceCardLink, useSh
 import { openCollectionMenu, runCollection, useIsLoading, type CollectionRef } from "@/song/collections";
 import { SongTiles } from "@/song/tiles";
 import { BlendInvites } from "@/spice/BlendInvites";
+import { RhythmCard } from "@/rhythm/RhythmCard";
 import { queryClient } from "@/state/query";
 import { DAILY_SPICE_HREF, useDailySpice } from "@/spice/daily";
 import { useCollections } from "@/state/collections";
@@ -99,6 +100,8 @@ function HomeBody({ data }: { data: HomeData }) {
   return (
     <View>
       {data.shelves && !fresh ? <SpiceHero recent={data.recent} /> : fresh ? <WelcomeHero /> : <ResumeHero recent={data.recent} />}
+
+      {!fresh ? <RhythmCard covers={[...new Set(data.recent.map((s) => s.artworkUrl).filter((a): a is string => !!a))]} style={{ marginTop: 16 }} /> : null}
 
       <BlendInvites style={{ marginTop: 28 }} />
 

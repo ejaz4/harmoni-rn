@@ -45,6 +45,8 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: "fade" }}>
             <Stack.Protected guard={signedIn}>
               <Stack.Screen name="(app)" />
+              {/* Over everything, the dock and Now Playing included, like a story. */}
+              <Stack.Screen name="rhythm" options={{ animation: "slide_from_bottom", contentStyle: { backgroundColor: "#000" } }} />
             </Stack.Protected>
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="(auth)" />

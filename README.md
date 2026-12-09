@@ -29,6 +29,7 @@ It does everything the web app does (Home, Search, Library, Liked Songs, Recentl
 | `src/profile/` | Profiles (banners drawn with Skia from the person's colour, their fonts, editing in place), people, following and the playlist share sheet. |
 | `src/update/` | Updating from GitHub Releases: the check, the Software Update sheet, and the Updates rows in Settings. |
 | `src/home/` | Home's hero: your Spice, coloured from its covers, with a fan of them. |
+| `src/rhythm/` | Rhythm, the year in music: Home's card, and the bridge to the web story the `rhythm` route shows in a web view (ticket, closing, sharing its card). |
 | `src/song/`, `src/spice/`, `src/ui/` | Rows, cards, tiles, menus (`collections.ts` plays or opens any collection), collection screens, Spice art, and the design system (`theme.ts` shares the web's tokens). |
 | `modules/harmoni-player/` | Kotlin: `PlaybackService` (Media3), `BassMeter`, `Downloads`, `Updater`, `NowPlayingWidget`, `DeviceVolume` (Link's volume is the phone's media volume), `AuthStore` (Keystore-encrypted tokens, refreshed natively so background playback never loses them), and the JS bridge. |
 

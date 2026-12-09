@@ -27,6 +27,9 @@ const enc = encodeURIComponent;
 
 export const Api = {
   me: () => api<Me>("/api/me"),
+  /** A six-hour ticket to open Rhythm (the year's story) in a web view; `path` joins to the server's origin. */
+  rhythmTicket: (year?: number) =>
+    api<{ ticket: string; expiresAt: string; path: string; url?: string }>(`/api/rhythm/ticket${year ? `?year=${year}` : ""}`, { method: "POST" }),
   updateMe: (patch: Partial<Pick<Me, "name" | "superProcessing" | "autoplay">>) => api<Me>("/api/me", { method: "PATCH", body: patch }),
   forgetListening: () => api<void>("/api/me/listening", { method: "DELETE" }),
 
